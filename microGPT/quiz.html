@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicroGPT Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ôn bài nhanh, thân thiện, chính xác.
+   IDEA: tờ blueprint của bộ MicroGPT, giờ thành phiếu kiểm tra của kỹ sư.
+   PICTURE: thẻ câu hỏi lớn ở trên cùng, bản đồ tiến độ dạng ô lưới bên cạnh.
+   COLOUR and TYPE: xanh blueprint, nét trắng, đỏ bút chì cho sai, xanh lá nhạt cho đúng; Barlow Condensed / Barlow / JetBrains Mono.
+   LAYOUT: thẻ câu hỏi + lưới tiến độ; dưới 760px xếp chồng. */
+:root{color-scheme:dark;--bg:#1b4a85;--card:#215698;--ink:#eef4ff;--dim:#b9cdea;--acc:#ff7a66;--ok:#8ee6a8;--grid:rgba(255,255,255,.07)}
+:root[data-theme=dark]{--bg:#0f2c52;--card:#153a69;--dim:#9fb6d6}
+:root[data-theme=light]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f2c52;--card:#153a69;--dim:#9fb6d6}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px);max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0 0 .3em}
+h1{font-size:clamp(32px,4.6vw,46px)}h2{font-size:28px}
+.lede{color:var(--dim);margin:0;max-width:70ch}
+code{font-family:"JetBrains Mono",monospace;font-size:.88em;background:rgba(255,255,255,.12);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start;margin-top:22px}
+.card{background:var(--card);border:1.5px solid var(--ink);padding:clamp(18px,3vw,30px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--dim);font-size:14px;margin-bottom:10px}
+.tag{border:1px solid currentColor;padding:0 8px;border-radius:99px}
+.tag.bug{color:var(--acc)}
+.q{font-size:clamp(19px,2.2vw,23px);font-weight:600;line-height:1.35;margin:0 0 16px}
+pre{font-family:"JetBrains Mono",monospace;font-size:14px;background:rgba(0,0,0,.25);padding:12px 14px;margin:0 0 16px;overflow-x:auto;border-left:3px solid var(--acc)}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:48px;padding:11px 14px;font:inherit;color:var(--ink);background:transparent;border:1.5px solid rgba(255,255,255,.45);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink);background:rgba(255,255,255,.06)}
+.opt:focus-visible,.btn:focus-visible,.dot:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.opt .k{font-family:"JetBrains Mono",monospace;font-weight:600;flex:none;width:1.4em}
+.opt.right{border-color:var(--ok);background:rgba(142,230,168,.14)}
+.opt.wrong{border-color:var(--acc);background:rgba(255,122,102,.16)}
+.opt:disabled{cursor:default}
+.why{margin-top:16px;padding:12px 14px;border:1.5px dashed rgba(255,255,255,.5);display:none}
+.why.show{display:block}.why b.okc{color:var(--ok)}.why b.bad{color:var(--acc)}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{min-height:44px;padding:0 18px;font:600 16px Barlow,sans-serif;color:var(--bg);background:var(--ink);border:0;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+aside .card{padding:18px}
+.score{font-family:"Barlow Condensed",sans-serif;font-size:44px;line-height:1}
+.score small{font-size:18px;color:var(--dim)}
+.bar{height:8px;background:rgba(255,255,255,.18);margin:10px 0 14px}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px}
+.dot{height:36px;font:600 13px "JetBrains Mono",monospace;color:var(--ink);background:transparent;border:1px solid rgba(255,255,255,.4);cursor:pointer}
+.dot.cur{outline:2px solid var(--ink)}.dot.r{background:rgba(142,230,168,.35);border-color:var(--ok)}.dot.w{background:rgba(255,122,102,.4);border-color:var(--acc)}
+.legend{font-size:13px;color:var(--dim);margin-top:10px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.filters .btn{min-height:40px;font-size:14px;padding:0 12px}
+.done h2{margin-top:0}.done ul{padding-left:1.2em}.done li{margin:6px 0}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}aside{order:-1}.dots{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}}
+@media(prefers-reduced-motion:no-preference){.card.main{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+<h1>Ôn tập MicroGPT: những gì đã hỏi và đã sai</h1>
+<p class="lede">Câu hỏi lấy từ quá trình học và sửa lỗi notebook MicroGPT. Chọn đáp án để xem giải thích; phím 1–4 để chọn, Enter để sang câu tiếp.</p>
+</header>
+<main class="band">
+<div class="wrap">
+<section id="stage" aria-live="polite"></section>
+<aside><div class="card">
+<div class="score" id="score">0<small> / 0</small></div>
+<div class="bar"><i id="barfill"></i></div>
+<div class="dots" id="dots"></div>
+<p class="legend">Xanh: đúng · Đỏ: sai · Viền trắng: câu đang làm</p>
+<div class="filters">
+<button class="btn ghost" id="fAll">Tất cả</button>
+<button class="btn ghost" id="fWrong">Làm lại câu sai</button>
+<button class="btn ghost" id="fBug">Chỉ lỗi code</button>
+<button class="btn ghost" id="reset">Làm lại từ đầu</button>
+</div>
+</div></aside>
+</div>
+</main>
+
+<script>
+{
+// t: "hieu" = khái niệm, "bug" = lỗi đã mắc khi code. a = chỉ số đáp án đúng.
+const Q=[
+{t:"hieu",s:"Top-k / Top-p",q:"`top_k` và `top_p` nằm ở đâu trong MicroGPT?",o:["Là thuộc tính của `GPTConfig`","Là tham số của `top_k_top_p_filter` và `generate`, chỉ dùng khi sinh","Là tham số của `nn.Linear` trong `lm_head`","Được dùng trong vòng train để tính loss"],a:1,w:"Chúng không thuộc `GPTConfig`. Chỉ dùng lúc generate để lọc logits trước khi sample; lúc train không dùng."},
+{t:"hieu",s:"Top-k / Top-p",q:"Vì sao viết `torch.topk(logits, min(top_k, logits.size(-1)))`?",o:["Để chạy nhanh hơn","Vì `torch.topk` báo lỗi nếu k lớn hơn số phần tử, ví dụ `top_k=50` với vocab 27","Để luôn giữ đúng 1 token","Vì logits có thể âm"],a:1,w:"`topk` không tự kẹp k. Vocab của MicroGPT chỉ 27, nên `top_k=50` sẽ crash nếu không có `min()`."},
+{t:"hieu",s:"Top-k / Top-p",q:"Trong top-p, vì sao phải dịch mask sang phải 1 ô (`mask[..., 1:] = mask[..., :-1]`)?",o:["Để đảo thứ tự vocab","Để giữ cả token làm tổng xác suất vượt qua ngưỡng p","Để loại token tốt nhất","Để mask có cùng shape với logits"],a:1,w:"Cumsum `[0.5, 0.8, 0.93]` với p=0.9: token thứ 3 làm tổng vượt 0.9 nên phải được giữ. Dịch phải 1 ô đảm bảo điều đó, và `mask[...,0]=0` luôn giữ token tốt nhất."},
+{t:"hieu",s:"Top-k / Top-p",q:"Lệnh `mask.scatter(1, sorted_indices, mask)` dùng để làm gì?",o:["Sắp xếp lại logits giảm dần","Đưa mask (đang theo thứ tự đã sort) về đúng vị trí gốc trong vocab","Tính softmax","Cộng dồn xác suất"],a:1,w:"Mask được tính trên logits đã sort. Muốn gán `-inf` vào logits gốc thì phải trả mask về thứ tự gốc, và `scatter` làm việc đó."},
+{t:"bug",s:"Top-k / Top-p",q:"Đoạn top-p này sai ở đâu?",c:"cum = torch.cumsum(\n    f.softmax(sorted_logits, dim=-1), dum=-1)",o:["Không sai","`f` phải là `F`, và `dum` phải là `dim`","Phải dùng `torch.sum` thay `cumsum`","Phải sort tăng dần"],a:1,w:"Module được import là `F` (`from torch.nn import functional as F`). `cumsum` bắt buộc có `dim=`."},
+{t:"bug",s:"Top-k / Top-p",q:"Hai dòng `scatter` và `logits[...] = -inf` nằm ngoài khối `if top_p > 0`. Gọi với `top_p=0` sẽ ra sao?",o:["Chạy bình thường","Lỗi vì biến `mask` / `sorted_indices` chưa được định nghĩa","Mọi logits thành -inf","Chỉ giữ token tốt nhất"],a:1,w:"Khi `top_p=0`, khối `if` không chạy nên các biến bên trong không tồn tại. Lùi lề sai trong Python là lỗi logic thật."},
+{t:"hieu",s:"Logits",q:"`logits` mà model trả về là gì?",o:["Xác suất, mỗi hàng có tổng bằng 1","Điểm số thô chưa softmax cho từng ký tự, shape `(B, T, V)`","Id của ký tự được chọn","Vector embedding 64 chiều"],a:1,w:"Logits có thể âm hoặc lớn hơn 1. Qua softmax mới ra xác suất. Mỗi vị trí T có V điểm cho ký tự tiếp theo."},
+{t:"hieu",s:"Logits",q:"Đưa `\"anna\"` vào model (B=1). Bảng logits có bao nhiêu hàng, và hàng cuối có chỉ số mấy?",o:["27 hàng, chỉ số 26","4 hàng (vị trí 0..3), hàng cuối là 3, tức `-1`","1 hàng, chỉ số 0","4 hàng, hàng cuối có id 1234"],a:1,w:"Hàng là vị trí, cột là id ký tự (0..26), ô là điểm số. Chuỗi dài 4 thì có hàng 0..3."},
+{t:"hieu",s:"Logits",q:"Đưa `\"ann\"` vào model. Vì sao hàng 0 của logits giống hệt kết quả khi chỉ đưa `\"a\"`?",o:["Do trùng hợp ngẫu nhiên","Causal mask: vị trí 0 chỉ nhìn thấy chính nó, không thấy `\"nn\"` phía sau","Do `lm_head` chỉ xem token đầu","Do dropout"],a:1,w:"Chỉ chạy một lần forward, nhưng nhờ mask mỗi hàng chỉ thấy phần đứng trước nó. Bài test 4 kiểm tra đúng tính chất này."},
+{t:"hieu",s:"Container",q:"Vì sao cần `MultiInputSequential` thay cho `nn.Sequential`?",o:["Để chạy song song trên GPU","Vì `Block` nhận và trả về tuple `(x, attn_mask)`, còn `nn.Sequential` chỉ truyền 1 giá trị","Để tự tạo causal mask","Để đăng ký tham số"],a:1,w:"`nn.Sequential` gọi `module(input)`. Block cần `module(x, mask)`, nên `forward` mới tách tuple bằng `*inputs`."},
+{t:"hieu",s:"Container",q:"Dấu `*` trong `def forward(self, *inputs)` và trong `module(*inputs)` khác nhau thế nào?",o:["Giống nhau, đều là phép nhân","Trong `def` là GOM các tham số thành tuple; khi gọi hàm là TÁCH tuple thành nhiều tham số","Trong `def` là tách, khi gọi là gom","Cả hai đều tạo list"],a:1,w:"`f(x, mask)` cho ra `inputs = (x, mask)`, còn `module(*(x, mask))` tương đương `module(x, mask)`."},
+{t:"bug",s:"Container",q:"Dòng này sai gì?",c:"inputs = module(*input) if isinstance(module, tuple) else module(inputs)",o:["Không sai","Phải kiểm tra `inputs` (không phải `module`), và `*input` thiếu chữ s (đang trỏ vào hàm `input()` của Python)","Phải dùng `type()` thay `isinstance()`","Thiếu `return`"],a:1,w:"`module` không bao giờ là tuple nên luôn chạy nhánh `else`, cả tuple bị truyền như 1 tham số và Block báo thiếu `attn_mask`."},
+{t:"bug",s:"Container",q:"Viết `def foward(...)` (thiếu chữ r) trong `MultiInputSequential` thì điều gì xảy ra?",o:["Python báo lỗi cú pháp","PyTorch bỏ qua hàm đó, dùng `forward` gốc của `nn.Sequential` chỉ truyền 1 giá trị, nên Block bị thiếu tham số","Chạy bình thường","Model không có tham số"],a:1,w:"Gõ sai tên thì không có lỗi ngay. Nó tạo ra một hàm mới không ai gọi tới. Rất khó phát hiện."},
+{t:"hieu",s:"Container",q:"`self._modules` là gì?",o:["List Python thường","`OrderedDict` PyTorch tự tạo, chứa các module con theo thứ tự thêm vào","Danh sách tham số","Tên các layer dạng chuỗi"],a:1,w:"`.values()` trả về các Block theo đúng thứ tự, đó là lý do vòng lặp chạy đúng."},
+{t:"hieu",s:"Container",q:"Vì sao không viết `self.blocks = [Block(config) for _ in range(4)]` (list thường)?",o:["Vì list chạy chậm","PyTorch không \"thấy\" module trong list thường: optimizer không cập nhật và `.to(device)` không chuyển chúng","Vì list không lặp được","Vì Block không phải module"],a:1,w:"Phải dùng `nn.Sequential` / `nn.ModuleList` để module được đăng ký."},
+{t:"hieu",s:"Attention",q:"Vì sao phải lưu `self.n_head = config.n_head` trong `__init__`?",o:["Để in ra","Vì `config` chỉ là tham số của `__init__`, còn `forward` cần dùng `n_head` mà không truy cập được `config`","Bắt buộc theo cú pháp `nn.Module`","Để tính số tham số"],a:1,w:"Biến cục bộ mất đi khi `__init__` chạy xong. Thứ gì `forward` dùng trực tiếp thì phải lưu vào `self`."},
+{t:"hieu",s:"Attention",q:"Vì sao `qkv_proj = nn.Linear(C, 3*C)`?",o:["Vì có 3 head","Một Linear gộp sinh cả Q, K, V cùng lúc (nhanh hơn 3 Linear riêng), sau đó `split` ra","Để tăng số tham số","Vì vocab = 3C"],a:1,w:"Về toán học tương đương ma trận `[W_q | W_k | W_v]`. GPT-2 cũng làm vậy (`c_attn`)."},
+{t:"bug",s:"Attention",q:"Lỗi `mat1 and mat2 shapes cannot be multiplied (2048x64 and 192x64)` đến từ đâu, và số tham số 0.24M thay vì 0.20M nói lên gì?",o:["`qkv_proj` sai","`out_proj = nn.Linear(3*C, C)` sai: sau khi ghép head chỉ còn C chiều, phải là `Linear(C, C)`","`lm_head` sai","`batch_size` quá lớn"],a:1,w:"Chỉ `qkv_proj` mới có 3C. Phần tham số thừa (64×128×4 lớp) chính là phần chênh lệch 0.04M."},
+{t:"bug",s:"Attention",q:"Đoạn này sai gì?",c:"key   = query.view(B, T, H, C//H).transpose(1, 2)\nvalue = query.view(B, T, H, C//H).transpose(1, 2)",o:["Không sai","K và V đang copy từ Q: phải là `key.view(...)` và `value.view(...)`","Phải transpose(0, 1)","Thiếu `.contiguous()`"],a:1,w:"Lỗi im lặng: không báo gì, nhưng attention trở thành Q với Q, nên học kém hẳn."},
+{t:"bug",s:"Attention",q:"`torch.triu(ones)` kết hợp với `masked_fill(mask == 0, -inf)` gây ra gì?",o:["Đúng như mong muốn","Che QUÁ KHỨ và để lộ TƯƠNG LAI: model nhìn trộm đáp án, loss giảm \"ảo\", generate ra rác","Ra NaN","Lỗi shape"],a:1,w:"`triu` có 1 ở tam giác trên, nên `== 0` che tam giác dưới (quá khứ). Phải dùng `tril`."},
+{t:"hieu",s:"Attention",q:"Cặp nào tạo ra causal mask ĐÚNG?",o:["`triu` + `masked_fill(mask == 0, -inf)`","`tril` + `masked_fill(mask == 0, -inf)` hoặc `triu(diagonal=1)` + `masked_fill(mask == 1, -inf)`","`tril` + `masked_fill(mask == 1, -inf)`","`triu(diagonal=1)` + `masked_fill(mask == 0, -inf)`"],a:1,w:"Mẹo: ô [i, j] với j > i (tương lai, tam giác trên) phải bị gán -inf."},
+{t:"bug",s:"Attention",q:"`masked_fill(mask == 0, float('inf'))` (dương vô cực) cho kết quả gì?",o:["Giống -inf","Softmax ra NaN","Không che gì cả","Chỉ che đường chéo"],a:1,w:"exp(+inf) = inf, chia inf/inf ra NaN. Phải dùng `float('-inf')` để exp(-inf) = 0."},
+{t:"bug",s:"Attention",q:"`masked_fill(mask == 0, \"-inf\")` báo lỗi gì?",o:["Không lỗi","TypeError: `masked_fill` chỉ nhận Tensor hoặc Number, không nhận chuỗi","NaN","Lỗi shape"],a:1,w:"`\"-inf\"` là chuỗi. `float(\"-inf\")` mới là con số âm vô cực."},
+{t:"bug",s:"Attention",q:"`mask = torch.tril(torch.ones(T, T))` trong `forward` sẽ gặp vấn đề gì khi train trên GPU?",o:["Không vấn đề","Mask nằm trên CPU còn scores nằm trên GPU: lỗi \"same device\". Cần `device=x.device`","Mask sai hình dạng","Chậm hơn một chút"],a:1,w:"Tensor tạo mới trong `forward` phải đặt cùng thiết bị với input. Còn layer tạo trong `__init__` thì `model.to(device)` tự chuyển."},
+{t:"hieu",s:"Attention",q:"Vì sao chia scores cho `√(C/H)` = √16?",o:["Để scores dương","Tích vô hướng lớn dần theo số chiều; không chia thì softmax bị \"bão hòa\" (gần one-hot) và gradient gần như mất","Để giảm bộ nhớ","Bắt buộc của `@`"],a:1,w:"Đây là \"Scaled\" trong Scaled Dot-Product Attention."},
+{t:"hieu",s:"Attention",q:"Vì sao phải `.transpose(1, 2).contiguous().view(B, T, C)`?",o:["`contiguous` để chạy trên GPU","Sau `transpose` bộ nhớ không còn liền mạch, mà `view` yêu cầu bộ nhớ liền mạch, nên phải `contiguous()` để sao chép lại","Để đổi dtype","Không cần, bỏ đi vẫn chạy"],a:1,w:"Hoặc dùng `.reshape(B, T, C)`, nó tự sao chép khi cần."},
+{t:"hieu",s:"Kiến trúc",q:"GPT (decoder-only) có cross-attention không?",o:["Có, mỗi Block có 2 lớp attention","Không. Không có encoder nên không có nguồn K/V bên ngoài. Block chỉ gồm masked self-attention + FFN","Có, nhưng chỉ ở lớp cuối","Có, thay cho FFN"],a:1,w:"Cross-attention thuộc Transformer encoder-decoder (dịch máy, T5). Với GPT, prompt nằm chung chuỗi nên self-attention đã nhìn thấy nó."},
+{t:"hieu",s:"Kiến trúc",q:"Residual connection nằm ở đâu?",o:["Trong `CausalSelfAttention` (đó là `resid_dropout`)","Trong `Block`: `x = x + attn(LN(x))` và `x = x + ffn(LN(x))`","Trong `lm_head`","Trong `MultiInputSequential`"],a:1,w:"`resid_dropout` chỉ là dropout trên nhánh sẽ được cộng vào; phép cộng do `Block` làm."},
+{t:"hieu",s:"Kiến trúc",q:"`attn_mask` trong MicroGPT dùng để làm gì?",o:["Chính là causal mask","Chỗ chừa sẵn cho padding mask. Ở đây luôn là `None`, vì `get_batch` cắt đoạn dài bằng nhau nên không có pad","Che token `\\n`","Che dropout"],a:1,w:"Causal mask tự tạo bên trong attention. Padding mask chỉ cần khi chuỗi dài ngắn khác nhau."},
+{t:"hieu",s:"Kiến trúc",q:"Trong `x (B, T, C)`, `nn.LayerNorm(C)` chuẩn hóa theo chiều nào?",o:["Theo batch B","Theo chiều cuối (C): mỗi token chuẩn hóa riêng vector 64 số của nó","Theo T","Theo head H"],a:1,w:"LayerNorm luôn áp lên chiều cuối có kích thước khớp `normalized_shape`. Nó được gọi khi tensor vẫn là (B, T, C), chưa tách head."},
+{t:"bug",s:"Kiến trúc",q:"Dòng này lỗi gì?",c:"self.norm1, self.norm2 = nn.LayerNorm(config.n_embd)",o:["Không lỗi, cả hai dùng chung","Vế phải chỉ có 1 đối tượng: \"'LayerNorm' object is not iterable\". Phải tạo 2 LayerNorm riêng","Thiếu `device`","Thiếu `eps`"],a:1,w:"`self.norm1, self.norm2 = nn.LayerNorm(C), nn.LayerNorm(C)`. Mỗi cái có γ, β riêng."},
+{t:"bug",s:"Kiến trúc",q:"Lỗi \"ReLU is not a Module subclass\" thường do đâu?",o:["Chưa import torch","Viết `nn.ReLU` thiếu `()`: truyền vào class thay vì đối tượng","Dùng GELU","Sai thứ tự layer"],a:1,w:"`nn.Sequential` cần các đối tượng module: `nn.ReLU()`."},
+{t:"hieu",s:"Kiến trúc",q:"`lm_head` là gì?",o:["Lớp attention đầu tiên","`nn.Linear(C, V)` cuối cùng: biến vector 64 chiều thành 27 điểm (logits) cho ký tự tiếp theo","LayerNorm cuối","Embedding vị trí"],a:1,w:"Body hiểu ngữ cảnh, head dịch ra đáp án. Đổi head là đổi nhiệm vụ (ví dụ phân loại)."},
+{t:"hieu",s:"Loss",q:"Vì sao `forward` có `target_ids=None` và `loss = None`?",o:["Để tiết kiệm bộ nhớ","Một hàm dùng cho 2 việc: train (có target thì tính loss) và generate (không có target thì loss là None)","Bắt buộc theo `nn.Module`","Để tắt dropout"],a:1,w:"Cũng giống `labels=` của HuggingFace."},
+{t:"hieu",s:"Loss",q:"Với `F.cross_entropy(input (N, C), target (N,))` trong MicroGPT, N và C là bao nhiêu?",o:["N = B, C = n_embd = 64","N = B×T = 2048, C = vocab_size = 27","N = T, C = n_head","N = 64, C = 32"],a:1,w:"Chữ C này KHÁC chữ C = n_embd ở attention. Vì vậy viết `view(B*T, -1)` thay vì `view(B*T, C)`."},
+{t:"hieu",s:"Loss",q:"`logits.view(B*T, -1)` làm gì?",o:["Nối (concat) 2 chiều cuối","Sắp lại tensor: gộp B và T thành 1 chiều; `-1` để PyTorch tự tính chiều còn lại (27)","Tự chọn chiều để gộp","Sao chép dữ liệu"],a:1,w:"`view` không tự quyết định gì: bạn ghi shape mới, và chỉ được một `-1`. Nối nhiều tensor là `torch.cat`."},
+{t:"hieu",s:"Loss",q:"Có nên softmax logits trước khi đưa vào `F.cross_entropy` không?",o:["Có, bắt buộc","Không, `cross_entropy` đã có softmax bên trong. Tự softmax làm loss sai","Tùy batch size","Chỉ khi train trên GPU"],a:1,w:"Truyền logits thô vào."},
+{t:"hieu",s:"Loss",q:"Loss ở bước 0 (model mới khởi tạo) nên xấp xỉ bao nhiêu?",o:["0","ln(27) ≈ 3.3, vì model đoán đều 1/27 cho mỗi ký tự","27","1"],a:1,w:"Lệch xa con số này nghĩa là khởi tạo hoặc loss có vấn đề. Loss tụt nhanh về gần 0 thì thường là mask sai."},
+{t:"hieu",s:"Train",q:"Trong `get_batch`, quan hệ giữa `x` và `y` là gì?",o:["y = x","y = x dịch trái 1 ký tự: `y[t]` là ký tự đứng ngay sau `x[t]`","y là nhãn phân loại tên","y là x đảo ngược"],a:1,w:"`x = d[i:i+T]`, `y = d[i+1:i+1+T]`. Một đoạn 32 ký tự cho 32 câu hỏi có đáp án."},
+{t:"hieu",s:"Train",q:"Vì sao `get_batch` chọn vị trí bắt đầu ngẫu nhiên (`randint`)?",o:["Để code ngắn hơn","Để mỗi batch đại diện cho toàn bộ dữ liệu (SGD). Cắt tuần tự thì model học \"trồi sụt\" theo thứ tự của file","Để tránh lỗi index","Để tăng tốc GPU"],a:1,w:"Có thể dùng `DataLoader(shuffle=True)` cho cùng mục đích. Cách đó duyệt hết dữ liệu mỗi epoch."},
+{t:"hieu",s:"Train",q:"Với `Dataset` tự viết, `DataLoader` gọi những hàm nào?",o:["`forward` và `backward`","`__len__` (có bao nhiêu mẫu) và `__getitem__(i)` (mẫu thứ i là gì), rồi tự xáo trộn và stack thành batch","`__init__` mỗi batch","`collate` và `step`"],a:1,w:"`ds[i]` chính là `ds.__getitem__(i)`, còn `len(ds)` là `ds.__len__()`."},
+{t:"hieu",s:"Generate",q:"Vì sao viết `logits, _ = self(input_ids)`?",o:["`_` là cú pháp đặc biệt để tắt gradient","`forward` trả về 2 giá trị `(logits, loss)`; `_` hứng loss (lúc này là None) để bỏ đi","Để lấy hàng cuối","Để chạy nhanh hơn"],a:1,w:"Bỏ `_` thì `logits` thành cả tuple, nên `logits[:, -1, :]` báo lỗi. Cách viết khác: `self(x)[0]`."},
+{t:"hieu",s:"Generate",q:"Logits có shape `(B, T, V)`. Lấy dự đoán cho ký tự tiếp theo bằng cách nào?",o:["`logits[-1, :, :]`","`logits[:, -1, :]`: vị trí cuối (chiều T) của mọi chuỗi trong batch","`logits[:, :, -1]`","`logits[0]`"],a:1,w:"`[-1, :, :]` lấy chuỗi cuối cùng trong batch (chiều B), chứ không phải vị trí cuối. Số ký tự nằm ở chiều giữa."},
+{t:"hieu",s:"Generate",q:"Mỗi vòng lặp của `generate` làm gì?",o:["Train thêm 1 bước","Forward cả chuỗi → lấy hàng cuối → lọc → sample 1 ký tự → `cat` vào chuỗi → lặp lại với input mới dài hơn 1","Sinh cả tên trong một lần","Chỉ tính loss"],a:1,w:"Lúc train thì không ghép từng bước, mà cả chuỗi được học song song trong 1 lần forward."},
+{t:"hieu",s:"Generate",q:"`input_ids[:, -32:]` làm gì, và vì sao cần?",o:["Lấy 32 token đầu","Giữ 32 token CUỐI (cắt token cũ nhất), vì `pos_embedding` chỉ có 32 vị trí (0..31)","Đảo ngược chuỗi","Bỏ 32 token cuối"],a:1,w:"Chuỗi ngắn hơn 32 thì lấy hết, không lỗi. Đây là context window: model quên những gì nằm xa hơn 32 ký tự."},
+{t:"hieu",s:"Generate",q:"Temperature = 0.5 so với 2.0 khác nhau thế nào?",o:["0.5 đa dạng hơn","0.5 làm phân phối nhọn hơn (an toàn, hay lặp); 2.0 phẳng hơn (đa dạng, dễ ra tên vô nghĩa)","Không khác nhau","2.0 luôn chọn argmax"],a:1,w:"Logits chia cho T rồi mới softmax. T = 0 gây chia cho 0; muốn kết quả cố định thì dùng `argmax`."},
+{t:"hieu",s:"Generate",q:"`torch.multinomial(probs, 1)` khác `argmax` ở điểm nào?",o:["Giống nhau","Rút ngẫu nhiên theo xác suất (60% ra n, 30% ra e...), nên mỗi lần chạy ra tên khác; argmax luôn ra cùng một kết quả","multinomial luôn chọn xác suất thấp nhất","argmax chậm hơn"],a:1,w:"Ký tự bị top-k/top-p loại có xác suất 0 nên không bao giờ được rút. Muốn kết quả lặp lại được thì dùng `torch.manual_seed`."},
+{t:"bug",s:"Generate",q:"Vì sao phải gọi `model.eval()` trước khi generate, dù `generate` đã có `@torch.no_grad()`?",o:["Không cần","`no_grad` chỉ tắt gradient; dropout chỉ tắt khi gọi `eval()`","`eval()` để tăng tốc","`eval()` để load trọng số"],a:1,w:"Quên `eval()` thì 10% neuron vẫn bị tắt ngẫu nhiên khi sinh, làm kết quả kém đi."},
+{t:"hieu",s:"Generate",q:"Vì sao `generate` in ra nhiều tên liền nhau?",o:["Do lỗi","Nó luôn sinh đủ `max_tokens_generate` (50) ký tự. Gặp `\\n` không dừng, nên model bắt đầu tên mới","Do batch size 64","Do top-k"],a:1,w:"Muốn 1 tên: `if next_id.item() == stoi['\\n']: break`. LLM thật dừng khi gặp token kiểu `<|endoftext|>`."}
+];
+// Xáo đáp án theo seed cố định từng câu (ổn định giữa các lần mở trang, để tiến độ lưu lại vẫn khớp)
+Q.forEach((q,n)=>{let s=n*9301+49297;const rnd=()=>(s=(s*9301+49297)%233280)/233280;
+  const idx=q.o.map((_,k)=>k);for(let k=idx.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));[idx[k],idx[j]]=[idx[j],idx[k]]}
+  q.o=idx.map(k=>q.o[k]);q.a=idx.indexOf(q.a)});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>");
+const KEY="microgpt-quiz-v1";
+let ans={};try{ans=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ans))}catch(e){}};
+let order=Q.map((_,i)=>i),pos=0;
+const stage=document.getElementById("stage"),dots=document.getElementById("dots");
+
+function render(){
+  if(pos>=order.length){return done()}
+  const i=order[pos],q=Q[i],got=ans[i];
+  stage.innerHTML=`<div class="card main">
+   <div class="meta"><span>Câu ${pos+1} / ${order.length}</span><span class="tag">${esc(q.s)}</span>${q.t==="bug"?'<span class="tag bug">Lỗi đã mắc</span>':'<span class="tag">Khái niệm</span>'}</div>
+   <p class="q">${fmt(q.q)}</p>${q.c?`<pre>${esc(q.c)}</pre>`:""}
+   <div class="opts">${q.o.map((o,k)=>`<button class="opt" data-k="${k}"><span class="k">${k+1}</span><span>${fmt(o)}</span></button>`).join("")}</div>
+   <div class="why" id="why"></div>
+   <div class="nav"><button class="btn ghost" id="prev" ${pos?"":"disabled"}>Câu trước</button><button class="btn" id="next">${pos===order.length-1?"Xem kết quả":"Câu tiếp"}</button></div></div>`;
+  stage.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(i,+b.dataset.k));
+  document.getElementById("prev").onclick=()=>{pos--;render()};
+  document.getElementById("next").onclick=()=>{pos++;render()};
+  if(got!==undefined)show(i,got);
+  side();
+}
+function pick(i,k){if(ans[i]!==undefined)return;ans[i]=k;save();show(i,k);side()}
+function show(i,k){
+  const q=Q[i];
+  stage.querySelectorAll(".opt").forEach(b=>{const j=+b.dataset.k;b.disabled=true;if(j===q.a)b.classList.add("right");else if(j===k)b.classList.add("wrong")});
+  const w=document.getElementById("why");w.classList.add("show");
+  w.innerHTML=(k===q.a?'<b class="okc">Đúng.</b> ':'<b class="bad">Chưa đúng.</b> Đáp án: <b>'+(q.a+1)+'</b>. ')+fmt(q.w);
+}
+function side(){
+  const n=Object.keys(ans).length,r=Object.entries(ans).filter(([i,k])=>Q[i].a===k).length;
+  document.getElementById("score").innerHTML=`${r}<small> đúng / ${n} đã làm · ${Q.length} câu</small>`;
+  document.getElementById("barfill").style.width=(n/Q.length*100)+"%";
+  dots.innerHTML=order.map((i,p)=>{const g=ans[i];const c=g===undefined?"":g===Q[i].a?"r":"w";return `<button class="dot ${c} ${p===pos?"cur":""}" data-p="${p}" aria-label="Câu ${p+1}">${p+1}</button>`}).join("");
+  dots.querySelectorAll(".dot").forEach(d=>d.onclick=()=>{pos=+d.dataset.p;render()});
+}
+function done(){
+  const wrong=order.filter(i=>ans[i]!==undefined&&ans[i]!==Q[i].a),skip=order.filter(i=>ans[i]===undefined);
+  const r=order.length-wrong.length-skip.length;
+  stage.innerHTML=`<div class="card main done"><h2>Kết quả: ${r} / ${order.length}</h2>
+   ${wrong.length?`<p>Cần xem lại:</p><ul>${wrong.map(i=>`<li><b>${esc(Q[i].s)}</b>: ${fmt(Q[i].w)}</li>`).join("")}</ul>`:"<p>Không sai câu nào trong lượt này.</p>"}
+   ${skip.length?`<p>${skip.length} câu chưa làm.</p>`:""}
+   <div class="nav">${wrong.length?'<button class="btn" id="redo">Làm lại các câu sai</button>':""}<button class="btn ghost" id="back">Quay lại câu cuối</button></div></div>`;
+  const rd=document.getElementById("redo");if(rd)rd.onclick=redoWrong;
+  document.getElementById("back").onclick=()=>{pos=order.length-1;render()};
+  side();
+}
+function setOrder(list){order=list.length?list:Q.map((_,i)=>i);pos=0;render()}
+function redoWrong(){const w=Q.map((_,i)=>i).filter(i=>ans[i]!==undefined&&ans[i]!==Q[i].a);w.forEach(i=>delete ans[i]);save();setOrder(w)}
+document.getElementById("fAll").onclick=()=>setOrder([]);
+document.getElementById("fWrong").onclick=redoWrong;
+document.getElementById("fBug").onclick=()=>setOrder(Q.map((_,i)=>i).filter(i=>Q[i].t==="bug"));
+document.getElementById("reset").onclick=()=>{ans={};save();setOrder([])};
+document.addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("input,textarea"))return;
+  const k=+e.key;if(k>=1&&k<=4){const b=stage.querySelector(`.opt[data-k="${k-1}"]`);if(b&&!b.disabled)b.click()}
+  if(e.key==="Enter"){const n=document.getElementById("next");if(n&&document.activeElement.tagName!=="BUTTON"){n.click()}}
+});
+render();
+}
+</script>
+</body>
+</html>
