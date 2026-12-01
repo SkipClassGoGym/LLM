@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicroGPT Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bản vẽ kỹ thuật, bình tĩnh, chính xác — sổ tay ôn bài.
+   IDEA: tờ blueprint của kỹ sư: giấy xanh, nét trắng, bút đỏ đánh dấu chỗ quan trọng.
+   PICTURE: 4 bản vẽ — pipeline, kiến trúc, bên trong attention, train vs generate.
+   COLOUR and TYPE: xanh blueprint + nét trắng + đỏ bút chì; Barlow Condensed / Barlow / JetBrains Mono.
+   LAYOUT: một cột, mỗi bản vẽ một band, ghi chú bên dưới. */
+:root{color-scheme:dark;--bg:#1b4a85;--ink:#eef4ff;--dim:#b9cdea;--acc:#ff7a66;--grid:rgba(255,255,255,.07)}
+:root[data-theme=dark]{--bg:#0f2c52;--dim:#9fb6d6}
+:root[data-theme=light]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f2c52;--dim:#9fb6d6}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{border-bottom:2px solid var(--ink)}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:30px}
+p{max-width:70ch;margin:.4em 0}.lede{color:var(--dim);font-size:17px}
+code,.mono{font-family:"JetBrains Mono",monospace;font-size:13.5px}
+code{background:rgba(255,255,255,.1);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}
+nav a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 0}
+.scroll{overflow-x:auto}
+figure{margin:18px 0 0}.scroll svg{display:block;width:100%;min-width:780px;height:auto}
+figcaption{color:var(--dim);font-size:15px;margin-top:10px;max-width:80ch}
+.d{color:var(--ink);font-family:"JetBrains Mono",monospace}
+.d rect,.d circle{fill:var(--bg);stroke:currentColor;stroke-width:1.5}
+.d .hot{stroke:var(--acc);stroke-width:2.2}.d .fillhot{fill:var(--acc);stroke:var(--acc);fill-opacity:.25}
+.d .dash{fill:none;stroke-dasharray:6 5;stroke-width:1.2}
+.d line,.d path{stroke:currentColor;stroke-width:1.5;fill:none}
+.d text{fill:currentColor;font-size:13px}.d .t{font-size:14px;font-weight:600}.d .s{font-size:12px;fill:var(--dim)}
+.d .a{fill:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;margin-top:18px}
+.card{border:1.5px solid var(--ink);padding:16px 18px;background:var(--bg)}
+.card h3{margin:0 0 8px;font-size:18px}
+ol,ul{margin:0;padding-left:1.3em}li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid rgba(255,255,255,.25);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:600}td.n{text-align:right;white-space:nowrap}
+.warn{color:var(--acc);font-weight:600}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>MicroGPT: bản vẽ từ dữ liệu đến tên mới</h1>
+<p class="lede">Sơ đồ ôn bài cho notebook MicroGPT sinh tên ở mức ký tự. Nét đỏ là những chỗ hay quên.</p>
+<nav class="scroll"><a href="#pipeline">Pipeline</a><a href="#kien-truc">Kiến trúc</a><a href="#attention">Attention</a><a href="#train-gen">Train và generate</a><a href="#ghi-nho">Ghi nhớ</a></nav>
+</header>
+
+<section class="band" id="pipeline">
+<h2>1. Pipeline tổng</h2>
+<div class="scroll"><figure>
+<svg class="d" viewBox="0 0 1100 190" role="img" aria-label="Pipeline: names.txt, tokenizer, chia train val, GPTConfig, MicroGPT, vòng train, generate">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker></defs>
+<g id="pipe"></g>
+</svg>
+<figcaption>Dữ liệu được mã hóa thành số, mô hình được dựng từ cấu hình, rồi mới train và sinh. Thứ tự chạy cell trong notebook đi đúng từ trái sang phải.</figcaption>
+</figure></div>
+</section>
+
+<section class="band" id="kien-truc">
+<h2>2. Kiến trúc MicroGPT (decoder-only)</h2>
+<div class="scroll"><figure>
+<svg class="d" viewBox="0 0 860 760" role="img" aria-label="MicroGPT: embedding, 4 Block gồm LayerNorm, CausalSelfAttention, FeedForward có residual, rồi final_norm và lm_head ra logits">
+<line x1="310" y1="60" x2="310" y2="690"/>
+<rect x="210" y="20" width="200" height="40"/><text x="310" y="45" text-anchor="middle" class="t">input_ids</text>
+<path d="M310 60V80H230V100M310 80H390V100"/>
+<rect x="160" y="100" width="140" height="44"/><text x="230" y="127" text-anchor="middle">token_emb V→64</text>
+<rect x="320" y="100" width="140" height="44"/><text x="390" y="127" text-anchor="middle">pos_emb 32→64</text>
+<path d="M230 144V180H296M390 144V180H324"/>
+<circle cx="310" cy="180" r="14"/><text x="310" y="185" text-anchor="middle" class="t">+</text>
+<rect x="110" y="215" width="400" height="340" class="dash"/>
+<text x="120" y="208" class="s">Block × n_layer (4), xếp trong MultiInputSequential</text>
+<path d="M310 240H130V380H296"/><path d="M310 400H130V530H296"/>
+<rect x="210" y="255" width="200" height="34"/><text x="310" y="277" text-anchor="middle">LayerNorm 1</text>
+<rect x="160" y="305" width="300" height="50" class="hot"/><text x="310" y="335" text-anchor="middle" class="t">CausalSelfAttention</text>
+<circle cx="310" cy="380" r="14"/><text x="310" y="385" text-anchor="middle" class="t">+</text>
+<rect x="210" y="415" width="200" height="34"/><text x="310" y="437" text-anchor="middle">LayerNorm 2</text>
+<rect x="160" y="465" width="300" height="50"/><text x="310" y="495" text-anchor="middle" class="t">FeedForward</text>
+<circle cx="310" cy="530" r="14"/><text x="310" y="535" text-anchor="middle" class="t">+</text>
+<text x="138" y="470" class="s" transform="rotate(-90 138 470)">residual</text>
+<rect x="210" y="580" width="200" height="34"/><text x="310" y="602" text-anchor="middle">final_norm</text>
+<rect x="210" y="630" width="200" height="34"/><text x="310" y="652" text-anchor="middle">lm_head 64→V</text>
+<rect x="190" y="690" width="240" height="44" class="hot"/><text x="310" y="717" text-anchor="middle" class="t">logits</text>
+<g class="s">
+<text x="540" y="45">(B, T)  id các ký tự</text>
+<text x="540" y="127">(B, T, 64)  mỗi bảng tra 1 vector</text>
+<text x="540" y="185">(B, T, 64)  "là ký tự gì" + "ở vị trí nào"</text>
+<text x="540" y="327">token nhìn các token trước nó</text>
+<text x="540" y="345">Q·K·V, 4 head × 16 chiều</text>
+<text x="540" y="385">x = x + attn(LN(x))</text>
+<text x="540" y="487">64 → 256 → ReLU → 64</text>
+<text x="540" y="505">từng token tự xử lý riêng</text>
+<text x="540" y="535">x = x + ffn(LN(x))</text>
+<text x="540" y="652">chiếu 64 chiều thành V điểm số</text>
+<text x="540" y="717">(B, T, V)  điểm thô, chưa softmax</text>
+</g>
+</svg>
+<figcaption>Mỗi Block giữ nguyên shape (B, T, 64), nên có thể chồng bao nhiêu lớp cũng được. GPT không có encoder, nên không có cross-attention: mỗi Block chỉ gồm masked self-attention và FFN.</figcaption>
+</figure></div>
+</section>
+
+<section class="band" id="attention">
+<h2>3. Bên trong CausalSelfAttention</h2>
+<div class="scroll"><figure>
+<svg class="d" viewBox="0 0 1100 420" role="img" aria-label="Các bước của attention: qkv_proj, tách head, Q nhân K chuyển vị, áp causal mask, softmax, nhân V, ghép head, out_proj">
+<g id="att"></g>
+<path d="M965 110V145H130V175" marker-end="url(#ar)"/>
+<g id="mask" transform="translate(60 285)"></g>
+<text x="210" y="300" class="t">Causal mask (T = 4)</text>
+<text x="210" y="324" class="s">hàng i: token đang xét · cột j: token được nhìn</text>
+<text x="210" y="344" class="s">torch.tril giữ cả đường chéo → token i nhìn được [0, i]</text>
+<text x="210" y="364" class="s">−∞ qua softmax thành 0 → không nhìn được tương lai</text>
+<text x="210" y="390" class="s">chia √16 để softmax không bão hòa khi d lớn</text>
+</svg>
+<figcaption>Một Linear 64→192 sinh cả Q, K, V cùng lúc rồi tách ra. Chia thành 4 head để mỗi head học một kiểu quan hệ riêng, sau đó ghép lại về 64 chiều.</figcaption>
+</figure></div>
+</section>
+
+<section class="band" id="train-gen">
+<h2>4. Train và generate: cùng forward, khác cách dùng</h2>
+<div class="scroll"><figure>
+<svg class="d" viewBox="0 0 1100 300" role="img" aria-label="Train: target là input dịch 1 ký tự, dự đoán song song. Generate: vòng lặp crop, forward, lấy logits cuối, lọc, sample, nối">
+<text x="40" y="30" class="t">Train: song song, có target</text>
+<g id="tr"></g>
+<text x="40" y="222" class="s">1 lần forward → T dự đoán cùng lúc</text>
+<text x="40" y="244" class="s">loss = cross_entropy(logits.view(B·T, V), y.view(-1))</text>
+<text x="40" y="266" class="s">loss lúc đầu ≈ ln(V) ≈ 3.3</text>
+<line x1="560" y1="20" x2="560" y2="280" class="dash"/>
+<text x="600" y="30" class="t">Generate: tuần tự, từng token</text>
+<g id="gen"></g>
+<text x="830" y="148" text-anchor="middle" class="s">lặp max_tokens_generate lần</text>
+</svg>
+<figcaption>Hàm <code>forward</code> trả về <code>(logits, loss)</code>. Có <code>target_ids</code> thì tính loss, không có thì loss là <code>None</code>. Khi generate, chỉ lấy logits ở vị trí cuối.</figcaption>
+</figure></div>
+</section>
+
+<section class="band" id="ghi-nho">
+<h2>5. Ghi nhớ</h2>
+<div class="cols">
+<div class="card"><h3>Thứ tự viết code</h3><ol>
+<li>Tải <code>names.txt</code>, tạo <code>stoi</code>/<code>itos</code>, <code>encode</code>/<code>decode</code></li>
+<li>Chia train/val 90/10</li>
+<li><code>GPTConfig</code></li>
+<li><code>top_k_top_p_filter</code></li>
+<li><code>MultiInputSequential</code></li>
+<li><code>CausalSelfAttention</code> → <code>FeedForward</code> → <code>Block</code></li>
+<li><code>MicroGPT</code> (gồm <code>forward</code> và <code>generate</code>)</li>
+<li>Model + AdamW → <code>get_batch</code> → vòng train</li>
+<li><code>model.eval()</code> → <code>generate</code> → <code>decode</code></li>
+</ol></div>
+<div class="card"><h3>Cấu hình</h3><table>
+<tr><th>Tham số</th><th>Giá trị</th><th>Dùng ở</th></tr>
+<tr><td><code>vocab_size</code></td><td class="n">≈ 28</td><td>embedding, lm_head</td></tr>
+<tr><td><code>max_length</code></td><td class="n">32</td><td>pos_emb, crop</td></tr>
+<tr><td><code>n_embd</code></td><td class="n">64</td><td>mọi lớp</td></tr>
+<tr><td><code>n_head</code></td><td class="n">4</td><td>attention (16 chiều/head)</td></tr>
+<tr><td><code>n_layer</code></td><td class="n">4</td><td>số Block</td></tr>
+<tr><td><code>dropout</code></td><td class="n">0.1</td><td>chỉ khi train</td></tr>
+</table></div>
+<div class="card"><h3>Bẫy hay gặp</h3><ul>
+<li><span class="warn">Viết cứng 64</span> thay vì <code>config.n_embd</code></li>
+<li><span class="warn">temperature = 0</span> gây chia cho 0</li>
+<li><span class="warn">Quên model.eval()</span> nên dropout vẫn chạy khi sinh</li>
+<li>Tự softmax trước <code>cross_entropy</code> làm loss sai</li>
+<li><code>view</code> lỗi sau transpose → dùng <code>.contiguous()</code></li>
+<li>List Python thường không đăng ký module → dùng <code>nn.Sequential</code>/<code>ModuleList</code></li>
+<li><code>[-32:]</code> cắt token đầu, giữ 32 token gần nhất</li>
+</ul></div>
+</div>
+</section>
+<footer class="band">Dựa trên notebook Solution MicroGPT (AIO2025 module 11).</footer>
+
+<script>
+{
+const box=(x,y,w,h,t,s,hot)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"${hot?' class="hot"':''}/><text x="${x+w/2}" y="${y+(s?h/2-2:h/2+5)}" text-anchor="middle" class="t">${t}</text>${s?`<text x="${x+w/2}" y="${y+h/2+16}" text-anchor="middle" class="s">${s}</text>`:''}`;
+const arr=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ar)"/>`;
+
+const P=[["names.txt","~32K tên"],["Tokenizer","stoi · itos"],["Split 90/10","train · val"],["GPTConfig","64·4·4·32"],["MicroGPT","(B,T)→(B,T,V)"],["Train loop","AdamW · 3000 bước"],["Generate","sample từng ký tự"]];
+let g="";P.forEach(([t,s],i)=>{const x=20+i*155;g+=box(x,40,130,64,t,s,i==4);if(i<6)g+=arr(x+130,72,x+153,72)});
+[["Dữ liệu",0,2],["Mô hình",3,4],["Chạy",5,6]].forEach(([n,a,b])=>{const x1=20+a*155,x2=150+b*155;g+=`<path d="M${x1} 125V135H${x2}V125"/><text x="${(x1+x2)/2}" y="160" text-anchor="middle" class="s">${n}</text>`});
+document.getElementById("pipe").innerHTML=g;
+
+const A1=[["x","(B,T,64)"],["qkv_proj","64 → 192"],["split","Q,K,V (B,T,64)"],["view+transpose","(B,4,T,16)"],["Q @ Kᵀ / √16","(B,4,T,T)"]];
+const A2=[["masked_fill","trên = −∞"],["softmax","dim=-1"],["@ V","(B,4,T,16)"],["transpose+view","(B,T,64)"],["out_proj","+ dropout"]];
+g="";A1.forEach(([t,s],i)=>{const x=45+i*210;g+=box(x,40,170,70,t,s,false);if(i<4)g+=arr(x+170,75,x+208,75)});
+A2.forEach(([t,s],i)=>{const x=45+i*210;g+=box(x,175,170,70,t,s,i==0);if(i<4)g+=arr(x+170,210,x+208,210)});
+document.getElementById("att").innerHTML=g;
+
+g="";const c=24;for(let i=0;i<4;i++)for(let j=0;j<4;j++){const on=j<=i;g+=`<rect x="${j*c}" y="${i*c}" width="${c}" height="${c}"${on?' class="fillhot"':''}/><text x="${j*c+c/2}" y="${i*c+16}" text-anchor="middle" class="s">${on?"1":"−∞"}</text>`}
+document.getElementById("mask").innerHTML=g;
+
+const X=["a","n","n","a"],Y=["n","n","a","⏎"];g="";
+X.forEach((t,i)=>{const x=110+i*80;g+=`<rect x="${x}" y="55" width="50" height="40"/><text x="${x+25}" y="80" text-anchor="middle" class="t">${t}</text>`+arr(x+25,95,x+25,138)+`<rect x="${x}" y="140" width="50" height="40" class="hot"/><text x="${x+25}" y="165" text-anchor="middle" class="t">${Y[i]}</text>`});
+g+=`<text x="40" y="80" class="t">x</text><text x="40" y="165" class="t">y</text><text x="40" y="122" class="s">dịch 1</text>`;
+document.getElementById("tr").innerHTML=g;
+
+const G=[[600,50,"input[:, -32:]","giữ 32 token cuối"],[770,50,"forward","logits (1,T,V)"],[940,50,"logits[:, -1] / T","temperature"],[940,180,"top-k → top-p","−∞ ký tự bị loại"],[770,180,"softmax","→ multinomial"],[600,180,"torch.cat","nối token mới"]];
+g="";G.forEach(([x,y,t,s],i)=>g+=box(x,y,140,60,t,s,i==3));
+g+=arr(740,80,768,80)+arr(910,80,938,80)+arr(1010,110,1010,178)+arr(940,210,912,210)+arr(770,210,742,210)+arr(670,180,670,112);
+document.getElementById("gen").innerHTML=g;
+}
+</script>
+</body>
+</html>
